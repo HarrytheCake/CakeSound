@@ -18,7 +18,10 @@ public final class JsonFiles {
 	private JsonFiles() {
 	}
 
-	/** The file as {@code type}, or null when it's missing or broken (a broken file is logged and left alone). */
+	/**
+	 * The file as {@code type}, or null when it's missing or broken. A broken file is logged and copied to
+	 * {@code <name>.broken}: the next save writes the defaults over it.
+	 */
 	public static <T> T read(Path file, Class<T> type) {
 		if (!Files.isRegularFile(file)) {
 			return null;
@@ -26,7 +29,14 @@ public final class JsonFiles {
 		try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
 			return parse(reader, type);
 		} catch (Exception e) {
-			CakeSoundMod.LOG.warn("CakeSound: could not read {} ({}); using defaults", file, e.toString());
+			Path copy = file.resolveSibling(file.getFileName() + ".broken");
+			try {
+				Files.copy(file, copy, StandardCopyOption.REPLACE_EXISTING);
+				CakeSoundMod.LOG.warn("CakeSound: could not read {} ({}); using defaults (copy kept at {})", file, e.toString(), copy);
+			} catch (IOException copyFailed) {
+				CakeSoundMod.LOG.warn("CakeSound: could not read {} ({}); using defaults (could not keep a copy at {}: {})",
+						file, e.toString(), copy, copyFailed.toString());
+			}
 			return null;
 		}
 	}

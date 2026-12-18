@@ -178,6 +178,11 @@ class CoreTest {
 		assertEquals(PlaceRule.SILENCE, q.rule("valley"));
 		Files.writeString(file, "{broken");
 		assertEquals(PlaceRule.Mode.MONUMENTA, Places.load(file).rule("valley").mode);
+		assertEquals("{broken", Files.readString(file.resolveSibling("places.json.broken")));
+		String trailing = "{\"rules\": {\"valley\": {\"mode\": \"SILENCE\"},}}";
+		Files.writeString(file, trailing);
+		assertEquals(PlaceRule.Mode.MONUMENTA, Places.load(file).rule("valley").mode);
+		assertEquals(trailing, Files.readString(file.resolveSibling("places.json.broken")));
 	}
 
 	@Test
