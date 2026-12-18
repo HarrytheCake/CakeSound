@@ -344,6 +344,57 @@ class DirectorTest {
 	}
 
 	@Test
+	void eventMusicEndingWhilePausedReleasesTheParkedTrack() {
+		lib.places.set("valley", PlaceRule.playlist("Chill"));
+		d.rulesChanged();
+		d.cue(BOSS, Kind.EVENT);
+		assertEquals("a", out.parked);
+		d.togglePause();
+		d.stop(BOSS);
+		assertNull(out.parked);
+		assertEquals(Director.Source.PLAYLIST, d.current().source());
+		d.togglePause();
+		assertEquals("a", out.playing);
+	}
+
+	@Test
+	void previewEndingWhilePausedOrDroppedReleasesTheParkedTrack() {
+		lib.places.set("valley", PlaceRule.playlist("Chill"));
+		d.rulesChanged();
+		d.preview("x");
+		assertEquals("a", out.parked);
+		d.togglePause();
+		d.stopPreview();
+		assertNull(out.parked);
+		assertEquals(Director.Source.PLAYLIST, d.current().source());
+		d.togglePause();
+		assertEquals("a", out.playing);
+
+		d.preview("y");
+		assertEquals("a", out.parked);
+		d.trackEnded();
+		assertNull(out.parked);
+		assertEquals("a", out.playing);
+		assertEquals("unpark a", out.last());
+	}
+
+	@Test
+	void likeMonumentaReleasesTheParkedTrackWhenTheRuleChangedDuringEventMusic() {
+		lib.settings.gapSeconds = Settings.LIKE_MONUMENTA;
+		lib.places.set("valley", PlaceRule.playlist("Chill"));
+		d.rulesChanged();
+		d.cue(BOSS, Kind.EVENT);
+		assertEquals("a", out.parked);
+		lib.places.set("valley", PlaceRule.MONUMENTA);
+		d.rulesChanged(); // the boss track plays on
+		d.trackEnded();
+		assertNull(out.parked);
+		assertNull(d.current());
+		d.cue(BOSS, Kind.EVENT);
+		assertNull(d.upNext().track()); // nothing stale to go back to
+	}
+
+	@Test
 	void eventMusicCanBeToldNotToInterrupt() {
 		lib.settings.eventInterrupts = false;
 		lib.places.pin = "Chill";

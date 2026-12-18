@@ -28,10 +28,18 @@ abstract class SoundBufferLibraryMixin {
 			return;
 		}
 		cir.setReturnValue(CompletableFuture.supplyAsync(() -> {
+			InputStream in = null;
 			try {
-				InputStream in = Files.newInputStream(file);
+				in = Files.newInputStream(file);
 				return looping ? new LoopingAudioStream(OggAudioStream::new, in) : new OggAudioStream(in);
-			} catch (IOException e) {
+			} catch (IOException | RuntimeException e) {
+				if (in != null) {
+					try {
+						in.close();
+					} catch (IOException closeFailed) {
+						e.addSuppressed(closeFailed);
+					}
+				}
 				throw new CompletionException(e);
 			}
 		}, Util.backgroundExecutor()));

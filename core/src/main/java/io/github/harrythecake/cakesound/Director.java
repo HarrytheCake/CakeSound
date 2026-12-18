@@ -195,7 +195,7 @@ public final class Director {
 			}
 			case PREVIEW -> {
 				current = null;
-				applyRule();
+				afterCue();
 			}
 			case CUE -> {
 				int gap = library.settings().gapSeconds;
@@ -203,7 +203,7 @@ public final class Director {
 					// played once: silence until the server's next cue (event music over a playlist: the playlist goes on)
 					current = null;
 					lastCue = null;
-					if (effectiveRule().mode != PlaceRule.Mode.MONUMENTA) {
+					if (parked != null || effectiveRule().mode != PlaceRule.Mode.MONUMENTA) {
 						afterCue();
 					}
 				} else if (gap == 0) {
@@ -465,6 +465,7 @@ public final class Director {
 				if (!paused && out.unpark()) {
 					current = p;
 				} else {
+					out.dropParked();
 					start(p, true);
 				}
 				return;
